@@ -1,0 +1,116 @@
+ML 2 SPAM EMAIL 
+CELL 1: Load and preprocess dataset
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+df = pd.read_csv("/content/emails.csv")
+
+df.drop_duplicates(inplace=True)
+df.dropna(inplace=True)
+
+df.drop(columns=["Email No."], inplace=True, errors="ignore")
+
+print(df.head())
+print(df.shape)
+print(df["Prediction"].value_counts())
+
+CELL 2: Prepare data and split
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+X = df.drop("Prediction", axis=1)
+y = df["Prediction"].astype(int)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+print("Training data:", X_train.shape)
+print("Testing data:", X_test.shape)
+
+CELL 3: K-Nearest Neighbors (KNN)
+from sklearn.neighbors import KNeighborsClassifier
+
+knn = KNeighborsClassifier(n_neighbors=5)
+
+knn.fit(X_train, y_train)
+
+y_pred_knn = knn.predict(X_test)
+
+print("KNN Classification completed")
+
+CELL 4: Support Vector Machine (SVM)
+from sklearn.svm import SVC
+
+svm = SVC(kernel="linear")
+
+svm.fit(X_train, y_train)
+
+y_pred_svm = svm.predict(X_test)
+
+print("SVM Classification completed")
+
+CELL 5: Evaluate and compare performance
+from sklearn.metrics import (
+    accuracy_score, precision_score, recall_score,
+    f1_score, confusion_matrix, classification_report
+)
+
+results = pd.DataFrame({
+    "Model": ["KNN", "SVM"],
+    "Accuracy": [
+        accuracy_score(y_test, y_pred_knn),
+        accuracy_score(y_test, y_pred_svm)
+    ],
+    "Precision": [
+        precision_score(y_test, y_pred_knn, zero_division=0),
+        precision_score(y_test, y_pred_svm, zero_division=0)
+    ],
+    "Recall": [
+        recall_score(y_test, y_pred_knn, zero_division=0),
+        recall_score(y_test, y_pred_svm, zero_division=0)
+    ],
+    "F1 Score": [
+        f1_score(y_test, y_pred_knn, zero_division=0),
+        f1_score(y_test, y_pred_svm, zero_division=0)
+    ]
+})
+
+print(results.round(3))
+
+print("\nKNN Classification Report")
+print(classification_report(y_test, y_pred_knn, zero_division=0))
+
+print("\nSVM Classification Report")
+print(classification_report(y_test, y_pred_svm, zero_division=0))
+
+CELL 6: Display confusion matrices
+fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+
+sns.heatmap(
+    confusion_matrix(y_test, y_pred_knn),
+    annot=True, fmt="d", cmap="Blues", ax=axes[0]
+)
+axes[0].set_title("KNN Confusion Matrix")
+axes[0].set_xlabel("Predicted")
+axes[0].set_ylabel("Actual")
+
+sns.heatmap(
+    confusion_matrix(y_test, y_pred_svm),
+    annot=True, fmt="d", cmap="Greens", ax=axes[1]
+)
+axes[1].set_title("SVM Confusion Matrix")
+axes[1].set_xlabel("Predicted")
+axes[1].set_ylabel("Actual")
+
+plt.tight_layout()
+plt.show()
+
+
