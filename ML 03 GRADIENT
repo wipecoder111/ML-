@@ -1,0 +1,33 @@
+ML 3 GRADIENT ALGO 
+def function(x):
+    return (x + 3) ** 2
+
+def derivative(x):
+    return 2 * (x + 3)
+
+x = float(input("Enter starting point: "))
+learning_rate = float(input("Enter learning rate: "))
+iterations = int(input("Enter number of iterations: "))
+
+for i in range(iterations):
+    print(i, round(x, 6), round(function(x), 6))
+    x = x - learning_rate * derivative(x)
+
+print("Local Minimum: x =", round(x, 6))
+print("Minimum Value: y =", round(function(x), 6))
+
+
+output
+Enter starting point: 1
+Enter learning rate: 6
+Enter number of iterations: 7
+0 1.0 16.0
+1 -47.0 1936.0
+2 481.0 234256.0
+3 -5327.0 28344976.0
+4 58561.0 3429742096.0
+5 -644207.0 414998793616.0
+6 7086241.0 50214854027536.0
+Local Minimum: x = -77948687.0
+Minimum Value: y = 6075997337331856.0
+
