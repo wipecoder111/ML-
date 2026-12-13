@@ -1,0 +1,120 @@
+ML 1 UBER RIDE
+CELL 1: Import libraries and load dataset
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+df = pd.read_csv("/content/uber.csv")
+print(df.head())
+
+CELL 2: Pre-process the dataset
+
+df.drop(columns=["Unnamed: 0", "key"], inplace=True, errors="ignore")
+df.drop_duplicates(inplace=True)
+
+df["pickup_datetime"] = pd.to_datetime(
+    df["pickup_datetime"], errors="coerce", utc=True
+)
+
+df.dropna(inplace=True)
+
+df = df[
+    (df["fare_amount"] > 0) &
+    (df["passenger_count"] > 0) &
+    (df["passenger_count"] <= 6)
+].copy()
+
+df["hour"] = df["pickup_datetime"].dt.hour
+
+print(df.shape)
+
+CELL 3: Identify outliers
+sns.boxplot(x=df["fare_amount"])
+plt.show()
+
+Q1 = df["fare_amount"].quantile(0.25)
+Q3 = df["fare_amount"].quantile(0.75)
+IQR = Q3 - Q1
+
+df = df[
+    df["fare_amount"].between(
+        Q1 - 1.5 * IQR,
+        Q3 + 1.5 * IQR
+    )
+].copy()
+
+print("Dataset after removing outliers:", df.shape)
+
+CELL 4: Check correlation
+corr = df.select_dtypes(include=np.number).corr()
+
+sns.heatmap(corr, annot=True, cmap="coolwarm")
+plt.show()
+
+CELL 5: Split the dataset
+from sklearn.model_selection import train_test_split
+
+X = df[
+    [
+        "pickup_longitude",
+        "pickup_latitude",
+        "dropoff_longitude",
+        "dropoff_latitude",
+        "passenger_count",
+        "hour"
+    ]
+]
+
+y = df["fare_amount"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+CELL 6: Linear Regression
+from sklearn.linear_model import LinearRegression
+
+lr = LinearRegression()
+lr.fit(X_train, y_train)
+
+pred_lr = lr.predict(X_test)
+
+print("Linear Regression completed")
+
+CELL 7: Random Forest Regression
+from sklearn.ensemble import RandomForestRegressor
+
+rf = RandomForestRegressor(
+    n_estimators=100,
+    random_state=42,
+    n_jobs=-1
+)
+
+rf.fit(X_train, y_train)
+
+pred_rf = rf.predict(X_test)
+
+print("Random Forest completed")
+
+CELL 8: Evaluate and compare models
+from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
+
+results = pd.DataFrame({
+    "Model": ["Linear Regression", "Random Forest"],
+    "R2 Score": [
+        r2_score(y_test, pred_lr),
+        r2_score(y_test, pred_rf)
+    ],
+    "RMSE": [
+        np.sqrt(mean_squared_error(y_test, pred_lr)),
+        np.sqrt(mean_squared_error(y_test, pred_rf))
+    ],
+    "MAE": [
+        mean_absolute_error(y_test, pred_lr),
+        mean_absolute_error(y_test, pred_rf)
+    ]
+})
+
+print(results.round(3))
